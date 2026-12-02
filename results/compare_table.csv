@@ -1,0 +1,12 @@
+,value
+common_years,30.0
+common_days,10957.0
+first_year,1981.0
+last_year,2010.0
+mean_station_C,4.7992
+mean_grid_C,5.1198
+bias_C,0.3206
+bias_lo,0.2718
+bias_hi,0.3714
+pearson,0.9916
+rmse_C,1.4686
