@@ -1,29 +1,112 @@
-# CEE 9535 Assignment 4: starter repository (worked example included)
+# CEE 9535 Assignment 4: ERA5 and ECCC Temperature Comparison
 
-Start your Assignment 4 from a copy of this repository: replace the inputs, the site and the interpretation, keep the structure. As delivered it is the instructor's worked example and runs as it is. It compares Daymet V4 R1 basin-average daily precipitation over the Nith River near Canning (the gridded product) with the ECCC London CS station's annual maximum 24-hour rainfall (the observations), 1980 to 2017, and produces one figure and one table. It is also the fallback repository for Task 4 if your partner's is not available.
+This repository evaluates ERA5 daily mean temperature against ECCC station observations at Sault Ste. Marie A, Ontario, Canada, for the period 1981-2010.
 
-To make it yours: (1) edit SITE and the __main__ block of src/fetch_data.py and run it once; (2) commit the files it writes to data/raw/ (the licences of the listed products allow this with attribution); (3) point src/analysis.py at your files and your statistic; (4) fill DATA_CARD.md from data/raw/REQUESTS.jsonl; (5) rewrite this README.
+The analysis includes data quality checks, unit conversion, temporal alignment, daily temperature comparison, mean bias, year-block bootstrap confidence intervals, Pearson correlation, RMSE and the monthly seasonal cycle.
 
-## 0. Put it on GitHub (once)
-    git init && git add . && git commit -m "start from the A4 starter"
-    git branch -M main && git remote add origin <your repository URL> && git push -u origin main
-    # when the clean-clone test passes:
-    git tag v1.0 && git push origin v1.0
+The results provide evidence for assessing the suitability of ERA5 temperature data for regional hydroclimate studies, particularly spring snowmelt and streamflow timing in the Goulais River basin.
+
+The workflow is adapted from the instructor's CEE 9535 Assignment 4 starter repository. All analysis inputs are stored in data/raw/, allowing the analysis to run offline.
+
+## 0. Clone the repository
+
+    git clone https://github.com/Fei-Zhang-123/cee9535-assignment4-starter.git
+    cd cee9535-assignment4-starter
+    git checkout v1.0
+
+Alternatively, clone the repository using GitHub Desktop and select the v1.0 tag.
 
 ## 1. Install (once)
-    conda env create -f environment.yml && conda activate a4      # or: pip install -r requirements.txt
+
+Python 3.12 is recommended.
+
+Create and activate the environment using Conda:
+
+    conda env create -f environment.yml
+    conda activate a4
+
+Alternatively, install the required packages in a Python 3.12 environment:
+
+    python -m pip install -r requirements.txt
+
 
 ## 2. Run
-    bash run.sh          # Windows: run.bat, or: python src/analysis.py
-This reads only data/raw/ and needs no network or account. Retrieval is separate: python src/fetch_data.py
+
+From the repository root directory, run:
+
+    python src/analysis.py
+
+Alternatively:
+
+    bash run.sh
+
+On Windows:
+
+    run.bat
+
+The analysis reads the committed input files in data/raw/ and requires no internet connection, external account or API credentials.
+
+Data retrieval is separate and optional:
+
+    python src/fetch_data.py
+
+ERA5 retrieval requires a free CDS account, acceptance of the dataset licence and a locally configured ~/.cdsapirc file. ECCC retrieval does not require authentication.
+
+The ERA5 input has a .csv filename but is internally a ZIP archive. The analysis script handles this format automatically.
 
 ## 3. What comes out, and how long it takes
-- figures/compare.png: the two annual-maximum series (station 24-hour maxima; gridded annual maxima of daily totals) and their scatter
-- results/compare_table.csv: common years, means, bias with its 95 % bootstrap interval, ratio, Pearson, RMSE, Gumbel 10-year values, Sen's slopes and Mann-Kendall p-values
-About five seconds on a laptop. No download: the two input files are in data/raw/ (see DATA_CARD.md for where they came from).
+
+- figures/compare.png: daily temperature time series and a scatter plot with a 1:1 reference line.
+- figures/seasonal_cycle.png: monthly mean temperature seasonal cycle for ERA5 and ECCC.
+- results/compare_table.csv: common years, common days, mean temperatures, bias, 95% bootstrap confidence interval, Pearson correlation and RMSE.
+- results/seasonal_cycle.csv: monthly mean temperatures and monthly biases.
+
+The bootstrap uses 2,000 year-block resamples with a fixed random seed of 9535.
+The expected analysis covers 30 eligible years and 10,957 paired daily temperature records.
+Runtime: to be confirmed during the clean-clone test.
 
 ## 4. Data and licences
-data/raw/L8_nith_daymet_daily.csv: Daymet V4 R1 (Thornton et al. 2022, https://doi.org/10.3334/ORNLDAAC/2129), basin average over the WSC 02GA010 polygon, 1980 to 2025; Daymet data are freely available with citation. data/raw/london_cs_6144478_annual_max_24h_mm.csv: ECCC Engineering Climate Datasets, IDF v3.20, station 6144478, Table 1; Open Government Licence – Canada.
+
+### ERA5
+
+File: data/raw/era5_temperature_46.48_-84.51_1981_2011.csv
+
+ERA5 hourly time-series data on single levels from 1940 to present, provided by ECMWF through the Copernicus Climate Change Service.
+
+DOI: https://doi.org/10.24381/1cf1ad76
+
+Licence: Creative Commons Attribution (CC BY 4.0).
+https://creativecommons.org/licenses/by/4.0/
+
+Contains modified Copernicus Climate Change Service information 2026.
+
+### ECCC
+
+File: data/raw/eccc_daily_6057592_1981_2010.csv
+
+Environment and Climate Change Canada, MSC GeoMet daily climate observations, SAULT STE MARIE A, Climate ID 6057592.
+
+Licence: Open Government Licence - Canada.
+https://open.canada.ca/en/open-government-licence-canada
+
+### Data redistribution and provenance
+
+Both primary input datasets are redistributed with attribution to their providers. The original downloaded files are retained without manual modification.
+
+Retrieval parameters, timestamps and SHA256 checksums are recorded in data/raw/REQUESTS.jsonl.
+
+See DATA_CARD.md for detailed data provenance, retrieval checks, licence conditions and data limitations.
+
+API credentials are stored outside the repository and are not redistributed.
 
 ## 5. Cite
-See CITATION.cff. Code licence: MIT.
+
+See CITATION.cff for citation information.
+
+The code is licensed under the MIT License.
+
+The original repository structure and statistical functions are adapted from the instructor's CEE 9535 Assignment 4 starter repository:
+
+https://github.com/Western-HydroClimEX/cee9535-assignment4-starter
+
+Data sources and their respective citations and licences are documented in DATA_CARD.md.
