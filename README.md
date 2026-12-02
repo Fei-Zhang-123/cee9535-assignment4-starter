@@ -63,7 +63,7 @@ The ERA5 input has a .csv filename but is internally a ZIP archive. The analysis
 
 The bootstrap uses 2,000 year-block resamples with a fixed random seed of 9535.
 The expected analysis covers 30 eligible years and 10,957 paired daily temperature records.
-Runtime: approximately 3 seconds on a MacBook Air with Python 3.12.16, with an initial run taking approximately 27 seconds. Data retrieval and environment installation are excluded from this runtime.
+Runtime: approximately 3-4 seconds on a MacBook Air with Python 3.12.16, with an initial run taking approximately 27 seconds. Data retrieval and environment installation are excluded.
 
 ## 4. Data and licences
 
@@ -98,6 +98,14 @@ Retrieval parameters, timestamps and SHA256 checksums are recorded in data/raw/R
 See DATA_CARD.md for detailed data provenance, retrieval checks, licence conditions and data limitations.
 
 API credentials are stored outside the repository and are not redistributed.
+
+### Checksum verification
+
+Run the following command from the repository root to verify the SHA256 checksums of the primary input files:
+
+    python -c "import hashlib, pathlib; [print(p.name, hashlib.sha256(p.read_bytes()).hexdigest()) for p in pathlib.Path('data/raw').glob('*1981_*.csv')]"
+
+Compare the printed checksums with those recorded in DATA_CARD.md and data/raw/REQUESTS.jsonl.
 
 ## 5. Cite
 

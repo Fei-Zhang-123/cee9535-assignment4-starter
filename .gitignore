@@ -9,3 +9,6 @@ __pycache__/
 renv/library/
 .env
 .cdsapirc
+.DS_Store
+/Untitled.ipynb
+!data/raw/era5_verification_20000101_1200.nc
