@@ -63,7 +63,7 @@ The ERA5 input has a .csv filename but is internally a ZIP archive. The analysis
 
 The bootstrap uses 2,000 year-block resamples with a fixed random seed of 9535.
 The expected analysis covers 30 eligible years and 10,957 paired daily temperature records.
-Runtime: to be confirmed during the clean-clone test.
+Runtime: approximately 3 seconds on a MacBook Air with Python 3.12.16, with an initial run taking approximately 27 seconds. Data retrieval and environment installation are excluded from this runtime.
 
 ## 4. Data and licences
 

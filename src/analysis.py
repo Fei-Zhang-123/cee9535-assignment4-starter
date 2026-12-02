@@ -45,8 +45,8 @@ def main():
     eccc["date"] = pd.to_datetime(eccc["LOCAL_DATE"]).dt.normalize()
     eccc["MEAN_TEMPERATURE"] = pd.to_numeric(eccc["MEAN_TEMPERATURE"], errors="coerce")
 
-    flags = eccc["MEAN_TEMPERATURE_FLAG"].fillna("").astype(str).str.strip()
-
+    flags = eccc["MEAN_TEMPERATURE_FLAG"].astype("string").fillna("").str.strip()
+    
     print("ECCC records:", len(eccc))
     print("ECCC missing temperatures:", eccc["MEAN_TEMPERATURE"].isna().sum())
     print("ECCC temperature flags:", flags.value_counts().to_dict())
