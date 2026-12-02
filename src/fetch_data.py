@@ -7,12 +7,24 @@ replace the SITE block, call the function you need, commit the file it writes, a
 """
 import os, io, json, hashlib, datetime, urllib.request, urllib.parse
 import pandas as pd
+import time
 
 RAW = os.path.join(os.path.dirname(__file__), "..", "data", "raw")
 os.makedirs(RAW, exist_ok=True)
 
 # ---- SITE: replace with yours ----
-SITE = dict(name="London ON", lat=43.033, lon=-81.151, climate_id="6144475", start="1991-01-01", end="2020-12-31")
+# SITE = dict(name="London ON", lat=43.033, lon=-81.151, climate_id="6144475", start="1991-01-01", end="2020-12-31")
+
+# ---- SITE: Sault Ste. Marie A ----
+SITE = dict(
+    name="Sault Ste. Marie A",
+    lat=46.4833,
+    lon=-84.5094,
+    climate_id="6057592",
+    start="1981-01-01",
+    end="2010-12-31"
+)
+
 
 def sha256(path):
     h = hashlib.sha256(); h.update(open(path, "rb").read()); return h.hexdigest()
@@ -38,28 +50,49 @@ def fetch_daymet_point(lat, lon, start_year, end_year, vars_="prcp,tmax,tmin"):
 def fetch_eccc_daily(climate_id, start, end):
     out = os.path.join(RAW, f"eccc_daily_{climate_id}_{start[:4]}_{end[:4]}.csv")
     if os.path.exists(out): return out
+
     rows, offset = [], 0
+    requests_used = []
+
     while True:
-        q = dict(f="json", CLIMATE_IDENTIFIER=climate_id, datetime=f"{start}/{end}", sortby="LOCAL_DATE", limit=10000, offset=offset,
-                 properties="LOCAL_DATE,TOTAL_PRECIPITATION,TOTAL_PRECIPITATION_FLAG,MEAN_TEMPERATURE,MAX_TEMPERATURE,MIN_TEMPERATURE")
+        q = dict(f="json", CLIMATE_IDENTIFIER=climate_id, datetime=f"{start}/{end}", sortby="LOCAL_DATE", limit=1000, offset=offset,
+                 properties="LOCAL_DATE,MEAN_TEMPERATURE,MEAN_TEMPERATURE_FLAG")
+
         url = "https://api.weather.gc.ca/collections/climate-daily/items?" + urllib.parse.urlencode(q, safe="/,")
+        requests_used.append(url)
+
         feats = json.load(urllib.request.urlopen(url, timeout=120))["features"]
         rows += [f["properties"] for f in feats]
-        if len(feats) < 10000: break
-        offset += 10000
-    pd.DataFrame(rows).to_csv(out, index=False); log_request(out, url.split("&offset")[0]); return out
+
+        print(f"ECCC: downloaded {len(rows)} records", flush=True)
+
+        if len(feats) < 1000: break
+        offset += 1000
+        time.sleep(5)
+
+    df = pd.DataFrame(rows)
+
+    if df.empty:
+        raise ValueError("No ECCC data retrieved.")
+
+    if df["LOCAL_DATE"].duplicated().any():
+        raise ValueError("Duplicate ECCC dates detected.")
+
+    df.to_csv(out, index=False)
+    log_request(out, requests_used)
+    return out
 
 # 3. ERA5 hourly point time series from the Copernicus CDS (free account; key in ~/.cdsapirc, never in this repository).
 #    Precipitation is an hourly accumulation in metres of water equivalent: sum the 24 hours of each UTC day and multiply by 1000.
 #    The exact request form changes occasionally: open the dataset page, fill the form, press "Show API request" and paste it here.
 def fetch_era5_point(lat, lon, start, end):
     import cdsapi
-    out = os.path.join(RAW, f"era5_point_{lat:.2f}_{lon:.2f}_{start[:4]}_{end[:4]}.zip")
+    out = os.path.join(RAW, f"era5_temperature_{lat:.2f}_{lon:.2f}_{start[:4]}_{end[:4]}.csv")
     if os.path.exists(out): return out
-    req = {"variable": ["total_precipitation", "2m_temperature"], "location": {"latitude": lat, "longitude": lon},
+    req = {"variable": ["2m_temperature"], "location": {"latitude": lat, "longitude": lon},
            "date": [f"{start}/{end}"], "data_format": "csv"}
     cdsapi.Client().retrieve("reanalysis-era5-single-levels-timeseries", req, out); log_request(out, req); return out
-
+    
 # 4. Earth Engine (approved account; run `earthengine authenticate` once): ERA5-Land daily aggregates or CHIRPS (50 S to 50 N only)
 def fetch_gee_point(lat, lon, start, end, asset="ECMWF/ERA5_LAND/DAILY_AGGR", band="total_precipitation_sum"):
     import ee; ee.Initialize()
@@ -73,8 +106,17 @@ def fetch_gee_point(lat, lon, start, end, asset="ECMWF/ERA5_LAND/DAILY_AGGR", ba
     # ERA5-Land total_precipitation_sum is in metres and can carry tiny negative values: convert and clip in the analysis, and say so
     df.to_csv(out, index=False); log_request(out, dict(asset=asset, band=band, lat=lat, lon=lon, start=start, end=end)); return out
 
-if __name__ == "__main__":
+#if __name__ == "__main__":
     # TODO: call the route you use, for example:
     # fetch_daymet_point(SITE["lat"], SITE["lon"], 1991, 2020)
     # fetch_eccc_daily(SITE["climate_id"], SITE["start"], SITE["end"])
-    print("fetch_data: edit the __main__ block to fetch your data; the worked example's inputs are already in data/raw/")
+#    print("fetch_data: edit the __main__ block to fetch your data; the worked example's inputs are already in data/raw/")
+
+if __name__ == "__main__":
+    print("Downloading ERA5 data...")
+    fetch_era5_point(SITE["lat"], SITE["lon"], SITE["start"], "2011-01-01")
+
+    print("Downloading ECCC data...")
+    fetch_eccc_daily(SITE["climate_id"], SITE["start"], SITE["end"])
+
+    print("Data retrieval completed.")
